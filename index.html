@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Folha 3x4</title>
+    <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+    <link href="[https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css](https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css)" rel="stylesheet">
+    <style id="print-styles">
+        /* Configurações de Impressão A4 Exatas */
+        @page {
+            size: A4;
+            margin: 0;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: white;
+            font-family: sans-serif;
+        }
+
+        /* Estilos base da folha na tela */
+        .a4-sheet {
+            width: 210mm;
+            height: 297mm; /* A4 Padrão */
+            background: white;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(6, 30mm);
+            grid-template-rows: repeat(7, 40mm);
+            justify-content: center;
+            align-content: center;
+            gap: 1mm; /* Pequeno espaçamento para corte */
+            padding: 10mm; /* Margem de segurança */
+            box-sizing: border-box;
+            /* Garante que cores de fundo saiam na impressão */
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        /* O slot da foto 3x4 */
+        .photo-slot {
+            width: 30mm;
+            height: 40mm;
+            overflow: hidden;
+            position: relative;
+            background-color: #f3f4f6;
+            border: 1px dashed #cbd5e1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .photo-slot img {
+            width: 100%;
+            height: 100%;
+            /* Alterado para 'contain' para mostrar a imagem inteira sem cortes */
+            object-fit: contain; 
+        }
+
+        /* Linhas de corte leves */
+        .photo-slot::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border: 0.5px solid rgba(0,0,0,0.1);
+            pointer-events: none;
+        }
+    </style>
+    <style>
+        /* Estilos apenas para a interface (não vão para a nova janela) */
+        .ui-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            background-color: #f3f4f6;
+            min-height: 100vh;
+        }
+        .sheet-preview-wrapper {
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ui-container" id="ui-container">
+        <!-- Interface de Controle -->
+        <div class="w-full max-w-2xl bg-white p-6 rounded-lg shadow-md mb-8 text-center">
+            <h1 class="text-2xl font-bold text-gray-800 mb-2">Gerador de Folha 3x4 (A4)</h1>
+            <p class="text-gray-600 mb-6">Carregue a imagem para gerar uma folha com 42 cópias (6x7).</p>
+
+            <div class="flex flex-col gap-4 items-center">
+                <!-- Área de Upload -->
+                <label class="w-full flex flex-col items-center px-4 py-6 bg-white text-blue rounded-lg shadow-lg tracking-wide uppercase border border-blue cursor-pointer hover:bg-blue-50 transition">
+                    <i class="fas fa-cloud-upload-alt fa-3x text-blue-500"></i>
+                    <span class="mt-2 text-base leading-normal text-gray-700">1. Selecione sua imagem</span>
+                    <input type='file' class="hidden" id="imageInput" accept="image/*" />
+                </label>
+
+                <!-- Botão de Imprimir (Nova Janela) -->
+                <button onclick="printViaPopup()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg shadow transition flex items-center gap-2">
+                    <i class="fas fa-print"></i> 2. Abrir PDF para Imprimir
+                </button>
+
+                <div id="error-msg" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative text-sm">
+                    <strong>Pop-up bloqueado?</strong> Se nada acontecer ao clicar no botão verde, verifique se o navegador bloqueou pop-ups ou tente clicar com o botão direito na folha abaixo e escolha "Imprimir Frame" ou "Imprimir".
+                </div>
+            </div>
+        </div>
+
+        <!-- Visualização da Folha -->
+        <div class="sheet-preview-wrapper">
+            <div id="sheet" class="a4-sheet">
+                <!-- Os slots serão gerados aqui via JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sheet = document.getElementById('sheet');
+        const fileInput = document.getElementById('imageInput');
+        const errorMsg = document.getElementById('error-msg');
+        
+        // Capacidade: 6 colunas x 7 linhas = 42 fotos
+        const TOTAL_PHOTOS = 42; 
+
+        function initGrid() {
+            sheet.innerHTML = '';
+            for (let i = 0; i < TOTAL_PHOTOS; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'photo-slot';
+                slot.innerHTML = '<span class="text-xs text-gray-400 text-center">3x4<br>cm</span>';
+                sheet.appendChild(slot);
+            }
+        }
+
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const imgSrc = event.target.result;
+                sheet.innerHTML = '';
+                for (let i = 0; i < TOTAL_PHOTOS; i++) {
+                    const slot = document.createElement('div');
+                    slot.className = 'photo-slot';
+                    const img = document.createElement('img');
+                    img.src = imgSrc;
+                    slot.appendChild(img);
+                    sheet.appendChild(slot);
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Nova função de impressão via Pop-up
+        function printViaPopup() {
+            // Pega o conteúdo da folha e os estilos
+            const sheetContent = document.getElementById('sheet').outerHTML;
+            const styles = document.getElementById('print-styles').innerHTML;
+
+            // Abre uma nova janela
+            const printWindow = window.open('', '_blank', 'width=800,height=900');
+
+            if (!printWindow) {
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+
+            // Escreve o HTML limpo na nova janela
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Folha de Impressão 3x4</title>
+                    <style>${styles}</style>
+                </head>
+                <body>
+                    ${sheetContent}
+                    <script>
+                        // Espera as imagens carregarem antes de imprimir
+                        window.onload = function() {
+                            setTimeout(function() {
+                                window.print();
+                                // Opcional: fechar após imprimir (comentado para permitir que o usuário veja)
+                                // window.close();
+                            }, 500);
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close(); // Importante para o navegador saber que terminou de carregar
+        }
+
+        initGrid();
+    </script>
+</body>
+</html>
